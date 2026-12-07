@@ -1,272 +1,61 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="th">
 <head>
-<meta charset="UTF-8">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>BATTLE ZONE 3D</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;overflow:hidden;background:#101820;font-family:Arial;color:white}
-#hud{position:fixed;top:12px;left:12px;z-index:5;font-size:16px}
-#cross{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);font-size:25px;z-index:4}
-#joy{position:fixed;bottom:30px;left:25px;width:120px;height:120px;border-radius:50%;background:#ffffff33;border:2px solid #ffffff88;z-index:5;touch-action:none}
-#stick{position:absolute;width:48px;height:48px;left:34px;top:34px;border-radius:50%;background:#ffffffbb}
-#fire{position:fixed;bottom:45px;right:30px;width:85px;height:85px;border-radius:50%;background:#e33;border:3px solid white;color:white;font-size:18px;font-weight:bold;z-index:5}
-#start{position:fixed;inset:0;background:#000c;display:flex;align-items:center;justify-content:center;flex-direction:column;z-index:10;text-align:center}
-#start button{padding:16px 35px;font-size:20px;background:#e33;color:white;border:0;border-radius:12px}
-#info{margin:15px}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#090e18;color:#fff;font-family:Arial,sans-serif;touch-action:none}
+canvas{display:block}#hud{position:fixed;top:12px;left:12px;z-index:4;font-weight:bold;text-shadow:0 2px 5px #000;line-height:1.8}
+#cross{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);font-size:26px;z-index:3;color:#fff}
+#panel{position:fixed;inset:0;z-index:8;background:linear-gradient(#07101ddd,#101a2bee);display:flex;align-items:center;justify-content:center;text-align:center;padding:24px}
+#box{max-width:440px}h1{font-size:38px;margin:0 0 10px;color:#66e0ff}p{color:#d5e2f2;line-height:1.6}
+button{border:0;border-radius:14px;padding:14px 22px;font-weight:bold;font-size:17px;background:#12a9e8;color:#fff}
+#controls{position:fixed;inset:0;z-index:5;pointer-events:none}
+#joy{position:absolute;left:24px;bottom:28px;width:132px;height:132px;border-radius:50%;background:#ffffff22;border:2px solid #ffffff55;pointer-events:auto}
+#nub{position:absolute;left:39px;top:39px;width:50px;height:50px;border-radius:50%;background:#bceeff99}
+#fire{position:absolute;right:25px;bottom:42px;width:82px;height:82px;border-radius:50%;background:#ed3b55dd;pointer-events:auto}
+#reload{position:absolute;right:25px;bottom:140px;padding:10px 14px;font-size:14px;pointer-events:auto;background:#344d70}
+#pause{position:absolute;right:14px;top:12px;padding:8px 12px;font-size:14px;pointer-events:auto;background:#344d70}
+#msg{position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:4;font-weight:bold;text-shadow:0 2px 5px #000}
 </style>
 </head>
 <body>
-
-<div id="hud">
-❤️ เลือด: <span id="hp">100</span><br>
-🎯 คะแนน: <span id="score">0</span><br>
-🔫 กระสุน: <span id="ammo">30</span>
-</div>
-<div id="cross">+</div>
-<div id="joy"><div id="stick"></div></div>
-<button id="fire">FIRE</button>
-
-<div id="start">
-<h1>BATTLE ZONE 3D</h1>
-<p id="info">เกมยิง 3D เอาชีวิตรอดจากศัตรู</p>
-<button id="play">START GAME</button>
-</div>
-
-<script type="importmap">
-{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
-</script>
-
+<div id="hud">❤️ HP: <span id="hp">100</span><br>⭐ คะแนน: <span id="score">0</span><br>🌊 Wave: <span id="wave">1</span><br>🔫 กระสุน: <span id="ammo">30</span></div>
+<div id="cross">+</div><div id="msg"></div>
+<div id="controls"><div id="joy"><div id="nub"></div></div><button id="fire">ยิง</button><button id="reload">RELOAD</button><button id="pause">พัก</button></div>
+<div id="panel"><div id="box"><h1>BATTLE ZONE 3D</h1><p>เอาชีวิตรอดจากศัตรูให้ได้นานที่สุด<br>ใช้จอยซ้ายเดิน • ลากหน้าจอเพื่อหมุนมุมมอง • กดปุ่มยิงเพื่อกำจัดศัตรู</p><button id="start">START GAME</button></div></div>
 <script type="module">
-import * as THREE from 'three';
-
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x8999a5);
-scene.fog = new THREE.Fog(0x8999a5,25,90);
-
-const camera = new THREE.PerspectiveCamera(70,innerWidth/innerHeight,0.1,200);
-const renderer = new THREE.WebGLRenderer({antialias:true});
-renderer.setSize(innerWidth,innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
-document.body.appendChild(renderer.domElement);
-
-scene.add(new THREE.HemisphereLight(0xffffff,0x445566,2));
-const sun = new THREE.DirectionalLight(0xffffff,2);
-sun.position.set(10,20,10);
-scene.add(sun);
-
-// พื้นสนาม
-const ground = new THREE.Mesh(
- new THREE.PlaneGeometry(100,100),
- new THREE.MeshStandardMaterial({color:0x59665b})
-);
-ground.rotation.x=-Math.PI/2;
-scene.add(ground);
-
-const grid=new THREE.GridHelper(100,50,0x45534a,0x45534a);
-grid.position.y=0.02;
-scene.add(grid);
-
-// กำแพงสนาม
-function wall(x,z,w,d){
- const m=new THREE.Mesh(
-  new THREE.BoxGeometry(w,3,d),
-  new THREE.MeshStandardMaterial({color:0x555b61})
- );
- m.position.set(x,1.5,z);
- scene.add(m);
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+let scene,camera,renderer,player={x:0,z:5,yaw:0,pitch:0},enemies=[],bullets=[],hp=100,score=0,ammo=30,wave=1,running=false,paused=false,last=0,spawnTimer=0,reloading=false;
+const $=id=>document.getElementById(id);
+function init(){
+ scene=new THREE.Scene();scene.background=new THREE.Color(0x8bb6d0);scene.fog=new THREE.Fog(0x8bb6d0,22,85);
+ camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,150);camera.position.set(0,1.7,5);
+ renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));document.body.appendChild(renderer.domElement);
+ scene.add(new THREE.HemisphereLight(0xffffff,0x35445b,2));let sun=new THREE.DirectionalLight(0xffffff,2);sun.position.set(8,15,5);scene.add(sun);
+ let floor=new THREE.Mesh(new THREE.PlaneGeometry(100,100),new THREE.MeshStandardMaterial({color:0x53645b}));floor.rotation.x=-Math.PI/2;scene.add(floor);
+ let grid=new THREE.GridHelper(100,50,0x263d38,0x40534b);grid.position.y=.02;scene.add(grid);
+ for(let i=0;i<24;i++){let x=(Math.random()-.5)*65,z=(Math.random()-.5)*65;if(Math.abs(x)<5&&Math.abs(z)<8)continue;let h=1+Math.random()*3;let m=new THREE.Mesh(new THREE.BoxGeometry(2,h,2),new THREE.MeshStandardMaterial({color:0x58616d}));m.position.set(x,h/2,z);scene.add(m)}
+ addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 }
-wall(0,-50,100,2);
-wall(0,50,100,2);
-wall(-50,0,2,100);
-wall(50,0,2,100);
-
-// สิ่งกีดขวาง
-for(let i=0;i<15;i++){
- const box=new THREE.Mesh(
-  new THREE.BoxGeometry(2,2,2),
-  new THREE.MeshStandardMaterial({color:0x806b50})
- );
- box.position.set(Math.random()*35-17,1,Math.random()*35-17);
- scene.add(box);
+function enemy(){let g=new THREE.Group();let mat=new THREE.MeshStandardMaterial({color:0xd94343});let body=new THREE.Mesh(new THREE.CapsuleGeometry(.38,.75,4,8),mat);body.position.y=.85;g.add(body);let head=new THREE.Mesh(new THREE.SphereGeometry(.27,12,10),new THREE.MeshStandardMaterial({color:0xe9b99a}));head.position.y=1.55;g.add(head);let a=Math.random()*Math.PI*2,d=17+Math.random()*18;g.position.set(player.x+Math.sin(a)*d,0,player.z+Math.cos(a)*d);g.userData={hp:2,hit:0};scene.add(g);enemies.push(g)}
+function shoot(){if(!running||paused||ammo<=0)return;ammo--;ui();let dir=new THREE.Vector3();camera.getWorldDirection(dir);let ray=new THREE.Raycaster(camera.position,dir,0,60);let hits=ray.intersectObjects(enemies.flatMap(e=>e.children),false);if(hits.length){let e=enemies.find(e=>e.children.includes(hits[0].object));if(e){e.userData.hp--;if(e.userData.hp<=0){scene.remove(e);enemies=enemies.filter(v=>v!==e);score+=10;ui()}}}}
+function ui(){$('hp').textContent=hp;$('score').textContent=score;$('ammo').textContent=ammo;$('wave').textContent=wave}
+function reload(){if(reloading||ammo===30)return;reloading=true;$('msg').textContent='กำลังเติมกระสุน...';setTimeout(()=>{ammo=30;reloading=false;$('msg').textContent='';ui()},1100)}
+function end(){running=false;$('panel').style.display='flex';$('box').innerHTML=`<h1>GAME OVER</h1><p>คะแนนของคุณ: ${score}</p><button id="again">เล่นอีกครั้ง</button>`;$('again').onclick=reset}
+function reset(){for(let e of enemies)scene.remove(e);enemies=[];hp=100;score=0;ammo=30;wave=1;player={x:0,z:5,yaw:0,pitch:0};camera.position.set(0,1.7,5);ui();$('panel').style.display='none';running=true;paused=false;last=performance.now();for(let i=0;i<4;i++)enemy();requestAnimationFrame(loop)}
+function loop(t){if(!running)return;requestAnimationFrame(loop);let dt=Math.min((t-last)/1000,.05);last=t;if(paused){renderer.render(scene,camera);return}
+ let dx=joyX, dz=joyY;let s=7*dt;player.x+= (Math.cos(player.yaw)*dx+Math.sin(player.yaw)*dz)*s;player.z+=(-Math.sin(player.yaw)*dx+Math.cos(player.yaw)*dz)*s;
+ camera.position.set(player.x,1.7,player.z);camera.rotation.order='YXZ';camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;
+ spawnTimer+=dt;let alive=enemies.length;for(let e of enemies){let v=new THREE.Vector3(player.x-e.position.x,0,player.z-e.position.z);let d=v.length();if(d>1.35){v.normalize();e.position.x+=v.x*dt*1.25;e.position.z+=v.z*dt*1.25;e.lookAt(player.x,0,player.z)}else{e.userData.hit+=dt;if(e.userData.hit>1){hp=Math.max(0,hp-8);e.userData.hit=0;ui();if(hp<=0){end();return}}}}
+ if(enemies.length===0&&spawnTimer>1){wave++;spawnTimer=0;for(let i=0;i<Math.min(4+wave,12);i++)enemy();ui()}
+ renderer.render(scene,camera)
 }
-
-// ผู้เล่น
-const player=new THREE.Group();
-const body=new THREE.Mesh(
- new THREE.CapsuleGeometry(0.45,0.9,4,8),
- new THREE.MeshStandardMaterial({color:0x168cff})
-);
-body.position.y=1;
-player.add(body);
-
-const head=new THREE.Mesh(
- new THREE.SphereGeometry(0.3,16,16),
- new THREE.MeshStandardMaterial({color:0xffc69b})
-);
-head.position.y=1.85;
-player.add(head);
-scene.add(player);
-player.position.set(0,0,5);
-
-// ศัตรู
-let enemies=[];
-function spawnEnemy(){
- const enemy=new THREE.Group();
- const b=new THREE.Mesh(
-  new THREE.BoxGeometry(0.9,1.5,0.7),
-  new THREE.MeshStandardMaterial({color:0xc62828})
- );
- b.position.y=0.9;
- enemy.add(b);
- const h=new THREE.Mesh(
-  new THREE.SphereGeometry(0.3,12,12),
-  new THREE.MeshStandardMaterial({color:0xffc69b})
- );
- h.position.y=1.85;
- enemy.add(h);
- enemy.position.set(Math.random()*35-17,0,-Math.random()*35-10);
- enemy.userData.hp=2;
- scene.add(enemy);
- enemies.push(enemy);
-}
-for(let i=0;i<7;i++)spawnEnemy();
-
-let hp=100,score=0,ammo=30;
-let playing=false;
-let lastDamage=0;
-const raycaster=new THREE.Raycaster();
-
-const joy=document.getElementById('joy');
-const stick=document.getElementById('stick');
-let moveX=0,moveY=0,joyActive=false;
-
-joy.addEventListener('pointerdown',e=>{
- joyActive=true;
- joy.setPointerCapture(e.pointerId);
- updateJoy(e);
-});
-joy.addEventListener('pointermove',e=>{
- if(joyActive)updateJoy(e);
-});
-function updateJoy(e){
- const r=joy.getBoundingClientRect();
- let x=e.clientX-(r.left+r.width/2);
- let y=e.clientY-(r.top+r.height/2);
- const len=Math.hypot(x,y);
- if(len>35){x=x/len*35;y=y/len*35}
- moveX=x/35;
- moveY=y/35;
- stick.style.transform=`translate(${x}px,${y}px)`;
-}
-function resetJoy(){
- joyActive=false;moveX=0;moveY=0;
- stick.style.transform='translate(0,0)';
-}
-joy.addEventListener('pointerup',resetJoy);
-joy.addEventListener('pointercancel',resetJoy);
-
-// คีย์บอร์ด
-let keys={};
-addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);
-addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
-
-// ยิง
-function shoot(){
- if(!playing || ammo<=0)return;
- ammo--;
- document.getElementById('ammo').textContent=ammo;
-
- raycaster.setFromCamera(new THREE.Vector2(0,0),camera);
- const targets=[];
- enemies.forEach(e=>e.children.forEach(c=>targets.push(c)));
- const hits=raycaster.intersectObjects(targets);
-
- if(hits.length){
-  const enemy=enemies.find(e=>e.children.includes(hits[0].object));
-  if(enemy){
-   enemy.userData.hp--;
-   if(enemy.userData.hp<=0){
-    scene.remove(enemy);
-    enemies=enemies.filter(e=>e!==enemy);
-    score+=10;
-    document.getElementById('score').textContent=score;
-    spawnEnemy();
-   }
-  }
- }
-}
-document.getElementById('fire').addEventListener('pointerdown',shoot);
-
-document.getElementById('play').onclick=()=>{
- playing=true;
- document.getElementById('start').style.display='none';
-};
-
-function update(){
- if(playing){
-  let x=moveX,z=moveY;
-  if(keys['w']||keys['arrowup'])z-=1;
-  if(keys['s']||keys['arrowdown'])z+=1;
-  if(keys['a']||keys['arrowleft'])x-=1;
-  if(keys['d']||keys['arrowright'])x+=1;
-
-  const len=Math.hypot(x,z);
-  if(len>0){
-   x/=len;z/=len;
-   player.position.x+=x*0.12;
-   player.position.z+=z*0.12;
-   player.rotation.y=Math.atan2(-x,-z);
-  }
-
-  player.position.x=THREE.MathUtils.clamp(player.position.x,-46,46);
-  player.position.z=THREE.MathUtils.clamp(player.position.z,-46,46);
-
-  // ศัตรูไล่ตามผู้เล่น
-  enemies.forEach(e=>{
-   const dx=player.position.x-e.position.x;
-   const dz=player.position.z-e.position.z;
-   const d=Math.hypot(dx,dz);
-   if(d>1.5){
-    e.position.x+=dx/d*0.025;
-    e.position.z+=dz/d*0.025;
-   }else if(Date.now()-lastDamage>800){
-    hp=Math.max(0,hp-5);
-    lastDamage=Date.now();
-    document.getElementById('hp').textContent=hp;
-    if(hp<=0){
-     playing=false;
-     document.getElementById('info').textContent='GAME OVER | คะแนน '+score;
-     document.getElementById('play').textContent='PLAY AGAIN';
-     document.getElementById('start').style.display='flex';
-    }
-   }
-  });
-
-  if(ammo===0 && keys['r']){
-   ammo=30;
-   document.getElementById('ammo').textContent=ammo;
-  }
- }
-
- camera.position.set(
-  player.position.x,
-  player.position.y+5,
-  player.position.z+9
- );
- camera.lookAt(player.position.x,player.position.y+1,player.position.z-3);
- renderer.render(scene,camera);
- requestAnimationFrame(update);
-}
-update();
-
-addEventListener('resize',()=>{
- camera.aspect=innerWidth/innerHeight;
- camera.updateProjectionMatrix();
- renderer.setSize(innerWidth,innerHeight);
-});
-</script>
-</body>
-</html>
-
+let joyX=0,joyY=0,joyActive=false;const joy=$('joy'),nub=$('nub');
+function joyMove(e){let r=joy.getBoundingClientRect(),x=e.clientX-(r.left+r.width/2),y=e.clientY-(r.top+r.height/2),len=Math.hypot(x,y),max=43;if(len>max){x=x/len*max;y=y/len*max}joyX=x/max;joyY=y/max;nub.style.transform=`translate(${x}px,${y}px)`}
+joy.onpointerdown=e=>{joyActive=true;joy.setPointerCapture(e.pointerId);joyMove(e)};joy.onpointermove=e=>{if(joyActive)joyMove(e)};joy.onpointerup=joy.onpointercancel=()=>{joyActive=false;joyX=joyY=0;nub.style.transform=''};
+let look=false,lx=0,ly=0;document.addEventListener('pointerdown',e=>{if(e.target===joy||e.target.closest('button')||$('panel').style.display!=='none')return;look=true;lx=e.clientX;ly=e.clientY});document.addEventListener('pointermove',e=>{if(!look)return;let x=e.clientX-lx,y=e.clientY-ly;lx=e.clientX;ly=e.clientY;player.yaw-=x*.006;player.pitch=Math.max(-1.1,Math.min(1.1,player.pitch-y*.005))});document.addEventListener('pointerup',()=>look=false);
+$('fire').onpointerdown=e=>{e.preventDefault();shoot()};$('reload').onclick=reload;$('pause').onclick=()=>{if(!running)return;paused=!paused;$('pause').textContent=paused?'เล่นต่อ':'พัก'};
+$('start').onclick=()=>{if(!scene)init();reset()};
+</script></body></html>
